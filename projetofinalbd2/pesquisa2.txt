@@ -1,0 +1,17 @@
+A edição reaproveita o formulário de cadastro, que alterna entre dois modos: cadastrar e editar. Quem controla o modo é a variável idEmEdicao.
+Quando ela vale null, o formulário cadastra. Quando guarda um número, ele edita a categoria com aquele id.
+
+1. Botão Editar. Ao montar a lista, é criado um botão Editar para cada categoria. Cada botão guarda a categoria do seu item e, ao ser clicado, chama a função iniciarEdicao. 
+
+2. Entrada no modo edição. A função iniciarEdicao guarda o id da categoria em idEmEdicao e preenche o campo de texto com a descrição atual. 
+Em seguida, troca o texto do botão “Cadastrar” por “Salvar” e coloca o cursor no campo.
+
+3. Envio da alteração. No evento submit, o código verifica se idEmEdicao é diferente de null. Se for, envia uma requisição PUT para /api/categorias/ID com a nova descrição. 
+Se não for, envia um POST para /api/categorias, que cadastra uma categoria nova.
+
+4. Servidor. No server.js, a rota PUT extrai o id da URL com uma expressão regular, valida a descrição e executa um UPDATE no banco. 
+A query usa parâmetros ($1 e $2) para evitar SQL injection. O servidor responde 200 em caso de sucesso, 404 se a categoria não existir e 500 se o banco falhar. 
+
+5. Saída do modo edição. Após salvar, o formulário é resetado. O evento reset volta idEmEdicao para null e o botão para “Cadastrar”. 
+O botão Limpar faz o mesmo, então também serve para cancelar a edição. 6. Atualização da tela. Por fim, a lista é carregada de novo para mostrar a descrição atualizada. 
+Fluxo resumido: clique em Editar → campo preenchido → alteração e clique em Salvar → requisição PUT → UPDATE no banco → lista recarregada.

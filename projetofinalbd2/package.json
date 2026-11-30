@@ -1,0 +1,17 @@
+{
+  "name": "db",
+  "version": "1.0.0",
+  "description": "prova final DS 2026",
+  "license": "ISC",
+  "author": "G. Felipini",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.0"
+  }
+}

@@ -1,0 +1,120 @@
+
+
+// quando eu adiciono uma categoria o numero nao reinicia, por exemplo, se eu crio uma categoria, ela vai ser 1, mas se eu excluir, e criar outra categoria o numero vai pra 2, como posso resolver isso?
+
+// Isso é o comportamento normal do banco, não um bug. O id_categoria é gerado por uma sequência (SERIAL ou IDENTITY) que só anda para frente. Ela nunca volta, nem quando você apaga a linha, para não reaproveitar ids que outras tabelas ainda podem referenciar.
+
+// Você tem duas saídas:
+
+// 1. Mostrar a posição na lista, não o id do banco (recomendado)
+
+// O id continua sendo usado por dentro (editar e excluir), mas o número que aparece na tela é sempre 1, 2, 3... Em app.js, na função montarLista, troque o for por:
+
+// js
+// dados.forEach((categoria, indice) => {
+//     const item = document.createElement("li")
+
+//     const texto = document.createElement("span")
+//     texto.textContent = `${indice + 1} - ${categoria.descricao} `
+//     // ... resto igual (botões Editar e Excluir)
+// })
+
+// Assim, se você excluir e criar outra, ela aparece como 1 de novo e nada quebra no banco.
+
+// 2. Reiniciar a sequência quando a tabela ficar vazia
+
+// Se você quer mesmo que o id do banco volte para 1, faça isso só quando não sobrar nenhuma linha. No server.js, dentro da rota DELETE, depois de excluir com sucesso:
+
+// js
+// const restantes = await executarQueryNeon('SELECT COUNT(*) AS total FROM categoria')
+// if (restantes && Number(restantes[0].total) === 0) {
+//     await executarQueryNeon(
+//         "SELECT setval(pg_get_serial_sequence('categoria', 'id_categoria'), 1, false)"
+//     )
+// }
+
+// Para reiniciar na hora, direto no console do Neon, você pode rodar:
+
+// sql
+// TRUNCATE categoria RESTART IDENTITY;
+
+// Esse comando apaga todas as linhas da tabela e zera a contagem.
+
+// Não dá para “preencher buracos”. Se você tem as categorias 1, 2 e 3 e exclui a 2, a próxima será a 4. Para ter sempre 1, 2, 3 contínuos, a opção 1 é a que resolve.
+
+// Se quiser, aplico uma das duas direto nos seus arquivos.
+
+
+Botão Excluir
+
+Ele não existe no HTML. O montarLista cria um para cada item da lista:
+
+js
+const botaoExcluir = document.createElement("button")
+botaoExcluir.textContent = "Excluir"
+botaoExcluir.addEventListener("click", () => excluirCategoria(categoria))
+
+O () => excluirCategoria(categoria) guarda qual categoria pertence àquele botão. Por isso cada Excluir apaga o seu próprio item.
+
+Ao clicar, excluirCategoria faz o seguinte:
+
+confirm(...) mostra “Excluir a categoria X?”. Se você clicar em Cancelar, a função para ali (return).
+fetch('/api/categorias/ID', { method: "DELETE" }) avisa o servidor, usando o id real do banco na URL.
+No server.js, a rota DELETE executa DELETE FROM categoria WHERE id_categoria = $1. Ela devolve 404 se a categoria não existir e erro 500 se o banco recusar, por exemplo quando outra tabela usa essa categoria.
+Se deu certo, aparece “Categoria excluída!” e carregarCategorias() recarrega a lista, que agora não tem mais o item.
+
+Se você estava editando justamente a categoria que apagou, formulario.reset() cancela a edição para não sobrar um formulário apontando para um id que não existe mais.
+
+
+Parte 1: criar o botão (dentro do montarLista)
+js
+const botaoExcluir = document.createElement("button")
+botaoExcluir.type = "button"
+botaoExcluir.textContent = "Excluir"
+botaoExcluir.addEventListener("click", () => excluirCategoria(categoria))
+createElement("button") cria um botão novo na memória. Ele ainda não aparece na tela.
+type = "button" impede que o botão envie o formulário. Sem isso, ele poderia se comportar como um “Cadastrar”.
+textContent = "Excluir" define o texto do botão.
+addEventListener("click", ...) diz o que fazer quando clicarem nele. O () => excluirCategoria(categoria) guarda a categoria daquele item do loop, e por isso cada botão apaga a sua própria linha.
+
+Depois, item.append(texto, botaoEditar, botaoExcluir) coloca o botão dentro do <li>.
+
+Parte 2: a função excluirCategoria
+js
+async function excluirCategoria(categoria) {
+    if (!confirm(`Excluir a categoria "${categoria.descricao}"?`)) return
+
+    try {
+        const resposta = await fetch(`/api/categorias/${categoria.id_categoria}`, { method: "DELETE" })
+        const dados = await resposta.json()
+        if (!resposta.ok) throw new Error(dados.erro)
+
+        if (idEmEdicao === categoria.id_categoria) formulario.reset()
+        mensagem.textContent = "Categoria excluída!"
+        carregarCategorias()
+    } catch (error) {
+        mensagem.textContent = `Erro: ${error.message}`
+    }
+}
+
+Linha por linha:
+
+async function: a função usa await, que espera a resposta do servidor sem travar a página.
+if (!confirm(...)) return: o confirm abre a janelinha com OK e Cancelar. Se você cancelar, ele devolve false, o ! inverte para true e o return encerra a função antes de apagar qualquer coisa.
+fetch(..., { method: "DELETE" }): manda a requisição ao servidor. O id vai na própria URL, por exemplo /api/categorias/5. O method: "DELETE" é o que faz o servidor entender que é para apagar.
+await resposta.json(): lê a resposta do servidor, que pode ser a categoria apagada ou uma mensagem de erro.
+if (!resposta.ok) throw new Error(dados.erro): resposta.ok é falso quando o servidor devolve 404 ou 500. Nesse caso o throw pula direto para o catch.
+if (idEmEdicao === ...) formulario.reset(): se você estava editando justamente essa categoria, o formulário é limpo para não ficar editando algo que não existe mais.
+mensagem.textContent = "Categoria excluída!": mostra o aviso de sucesso.
+carregarCategorias(): busca a lista de novo e redesenha a tela, já sem o item apagado.
+catch (error): se qualquer passo acima falhar, mostra o erro na tela em vez de quebrar a página.
+Resumindo o caminho
+
+Clique no botão → confirm → fetch DELETE → servidor apaga no Neon → lista recarregada.
+
+A parte que apaga de verdade fica no server.js, na rota DELETE. O app.js só pede, confirma e atualiza a tela.
+
+
+----------------------------------------------------------------------------------------------------------------
+
+

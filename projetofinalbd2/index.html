@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loja do Zé</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Categoria</h1>
+    <form id="form-categoria" class="form">
+        <input type="text" id="descricao" placeholder="Ex: Brinquedos">
+
+        <div class="button">
+            <button type="submit" class="btn_cadastrar">Cadastrar</button>
+            <button type="reset" class="btn-limpar">Limpar</button>
+        </div>
+    </form>
+
+    <p id="mensagem"></p>
+
+    <h2>Categorias</h2>
+    <button type="button" id="btn-listar">Listar</button>
+    <ul id="lista-categoria"></ul>
+
+    <h1>Produtos</h1>
+    <form id="form-produto" class="form">
+        <input type="text" id="descricao-produto" placeholder="Ex: Carrinhos">
+
+        <select id="categoria-produto">
+            <option value="">Escolha a categoria</option>
+        </select>
+
+        <div class="button">
+            <button type="submit" class="btn_cadastrar">Cadastrar</button>
+            <button type="reset" class="btn-limpar">Limpar</button>
+        </div>
+    </form>
+
+    <p id="mensagem-produto"></p>
+
+    <h2>Lista de produtos</h2>
+    <button type="button" id="btn-listar-produto">Listar</button>
+    <ul id="lista-produto"></ul>
+
+    <script src="categoria.js"></script>
+    <script src="produto.js"></script>
+</body>
+</html>
